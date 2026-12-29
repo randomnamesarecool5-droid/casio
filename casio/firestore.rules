@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function off() {
+      return exists(/databases/$(db)/documents/config/app) &&
+        get(/databases/$(db)/documents/config/app).data.get('off', false);
+    }
+    function member(g) {
+      return request.auth != null && !off() &&
+        request.auth.uid in get(/databases/$(db)/documents/groups/$(g)).data.members;
+    }
+    match /config/app { allow get: if true; }
+    match /config/alert { allow get: if request.auth != null; }
+    match /groups/{g} {
+      allow read: if member(g);
+      match /members/{uid} { allow read: if member(g); }
+    }
+    match /imageChunks/{id} {
+      allow get: if member(resource.data.groupId) && resource.data.expiresAt > request.time;
+      allow create: if member(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['groupId','senderId','messageId','expiresAt','data'])
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.data is bytes && request.resource.data.data.size() <= 200000
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(24, 'h');
+    }
+    match /messages/{id} {
+      allow read: if member(resource.data.groupId) && resource.data.expiresAt > request.time;
+      allow create: if member(request.resource.data.groupId)
+        && request.resource.data.keys().hasOnly(['id','groupId','senderId','expiresAt','iv','ct','keys','sig'])
+        && request.resource.data.id == id
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(24, 'h')
+        && request.resource.data['keys'].keys().hasOnly(
+          get(/databases/$(db)/documents/groups/$(request.resource.data.groupId)).data.members);
+    }
+  }
+}

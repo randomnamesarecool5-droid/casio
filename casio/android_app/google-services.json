@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "866517786578",
+    "project_id": "casio-a2116",
+    "storage_bucket": "casio-a2116.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:866517786578:android:bd3dc0e00df3056cf4b20b",
+        "android_client_info": {
+          "package_name": "com.casio.privatechat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAIsT94C5OZ7cBd4RlEF4SCGR_p94rkbzw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

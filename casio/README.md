@@ -1,0 +1,40 @@
+# CASIO (incomplete)
+Messages are end-to-end encrypted: only group members get a key. Whoever controls the Firebase project could still substitute public keys.
+
+Included: web app (calculator, access code, anonymous sign-in, PIN lock, create/join, encrypted text chat,
+blackout), recovery codes, leave/remove member, Pages workflow, envelope encryption, Firestore rules, functions.
+Missing: Android user/admin apps and their workflow, logout, admin 3-factor login and dashboard,
+Android images, account deletion/admin revocation, rate limiting, full SECURITY/ARCHITECTURE docs.
+
+## Web setup
+Needs a browser with X25519 and Ed25519. The web app has not been run in a browser or against Firebase.
+
+## Push
+    git init -b main && git add . && git commit -m "CASIO" && git remote add origin <repo-url> && git push -u origin main
+
+## Protocol
+Per message: random AES-256-GCM key; wrapped per recipient with ephemeral X25519 + HKDF-SHA256;
+sender signs with Ed25519. Header (ids, expiry) is authenticated. In Firestore, store `expiresAt` as a Timestamp
+and convert it to milliseconds before `open`; seal with whole milliseconds.
+
+## Limits
+- Rules and functions have not been run against an emulator or live project.
+- Public keys are served by Firebase: whoever controls the project could substitute them.
+- Rules do not verify signatures or envelope contents; clients must.
+- Screenshots and downloaded copies cannot be deleted.
+- Query messages with `expiresAt > now + 1 minute`, or rules may reject it.
+
+## Run
+    node --test crypto/envelope.test.mjs
+    (cd functions && npm install) && firebase deploy
+## Login
+Username + 9-digit code; 5 failures lock the account for 15 minutes (someone who knows a username can trigger this).
+Before deploying: `firebase functions:secrets:set CASIO_PEPPER` (a long random value). Grant the functions service account
+Service Account Token Creator. Logging in creates new keys, so earlier messages become unreadable.
+Never run against Firebase or in a browser yet.
+
+## Images
+Web only: resized to 480 px, 1-bit dithered PNG, encrypted, then chunked. Not yet tried in a browser.
+
+## Web/Android encryption check
+Passed with Dart 3.14.5 and cryptography 2.9.0: see tools/interop/run.mjs. Android chat UI is not yet compiled.
