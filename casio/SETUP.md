@@ -1,35 +1,20 @@
 # CASIO setup
 
 ## 1. Firebase console (project casio-a2116)
-1. Upgrade to the Blaze plan.
+1. Do not upgrade the Firebase plan as part of this setup.
 2. Authentication > Sign-in method: enable Anonymous and Email/Password. Users > Add user: your admin email, any temporary password.
 3. Firestore Database > Create database (production mode).
 4. App Check > Apps > web app: register reCAPTCHA v3 (create the key in the reCAPTCHA admin console, domain `YOURNAME.github.io`). Paste the SITE key into `web/config.js`.
-5. App Check > Android app (com.casio.privatechat) > Manage debug tokens: add one and copy it.
+5. App Check > Android app (com.casio.privatechat) > Manage debug tokens: register the debug token printed when running a debug build.
 6. Google Cloud console > IAM: give `866517786578-compute@developer.gserviceaccount.com` the role Service Account Token Creator. If missing, do this after step 2 below. Also enable the "IAM Service Account Credentials API".
 
-## 2. Deploy the backend (computer with Node 22, in this folder)
-    npm install -g firebase-tools
-    firebase login
-    firebase functions:secrets:set CASIO_PEPPER
-    firebase functions:secrets:set ADMIN_DELETE_CODE
-    firebase functions:secrets:set ADMIN_MAIL_PASSWORD
-    cd functions && npm install && cd ..
-    firebase deploy
-CASIO_PEPPER: a long random text; never change it. ADMIN_MAIL_PASSWORD: a Gmail app password. When asked for ADMIN_EMAIL, type your admin Gmail.
+## 2. Backend deployment
+Cloud Functions are not deployed by these workflows. Deploying them may require a paid Firebase plan; it is not part of this setup.
 
 ## 3. GitHub
-1. Create a repository. Settings > Secrets and variables > Actions > New repository secret: `APPCHECK_DEBUG_TOKEN`.
+1. Push the repository to GitHub. The workflows are checked in under `.github/workflows/`.
 2. Settings > Pages > Source: GitHub Actions.
-3. In this folder:
-
-        git init -b main
-        git add .
-        git commit -m "CASIO"
-        git remote add origin https://github.com/YOURNAME/REPO.git
-        git push -u origin main
-
-Website uploading instead of git: hidden folders are often skipped. After uploading, use Add file > Create new file, name it `.github/workflows/android-build.yml`, paste the text from VISIBLE-COPIES. Repeat for `github-pages.yml`.
+3. The Android workflow builds a debug APK without signing credentials or an injected App Check token. The checked-in `android_app/google-services.json` contains Firebase Android client configuration for `com.casio.privatechat`; it is not a service-account credential. Register the debug token generated at runtime in Firebase App Check if the app must access protected Firebase resources.
 
 ## 4. Website
 Actions > pages > wait for green. Address: `https://YOURNAME.github.io/REPO/`
@@ -42,4 +27,4 @@ Calculator: `789+789=`. Tap the logo 6 times. Enter admin email > Set password b
 
 ## Warnings
 - Each new debug APK is signed differently: uninstall the old one first. This erases the phone's account keys; for the admin phone also delete `adminAuth/phone` in Firestore.
-- The APK contains the debug token. In a public repository, other signed-in GitHub users can download it. Use a private repository for APK builds (free Pages needs a public one).
+- Debug App Check tokens are credentials: do not publish or share them. The workflow does not embed an App Check token in the APK.

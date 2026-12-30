@@ -27,12 +27,17 @@ and convert it to milliseconds before `open`; seal with whole milliseconds.
 - Query messages with `expiresAt > now + 1 minute`, or rules may reject it.
 
 ## Run
-    node --test crypto/envelope.test.mjs
-    (cd functions && npm install) && firebase deploy
+From `casio/`:
+
+    node --test crypto/envelope.test.mjs web/calc.test.mjs web/image.test.mjs functions/policy.test.js functions/auth.test.js functions/admin-policy.test.js
+    cd functions && npm install
+
+The Android Flutter project is `casio/android_app/`; its workflow generates the Android platform and resolves all app dependencies before analysis and build.
+Firebase CLI configuration is in `casio/firebase.json` and `casio/.firebaserc`.
 ## Login
 Username + 9-digit code; 5 failures lock the account for 15 minutes (someone who knows a username can trigger this).
-Before deploying: `firebase functions:secrets:set CASIO_PEPPER` (a long random value). Grant the functions service account
-Service Account Token Creator. Logging in creates new keys, so earlier messages become unreadable.
+Cloud Functions deployment is not part of this change or its workflows and may require a paid Firebase plan.
+Logging in creates new keys, so earlier messages become unreadable.
 Never run against Firebase or in a browser yet.
 
 ## Images
