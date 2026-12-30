@@ -7,6 +7,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -23,7 +24,9 @@ Future<void> connect() async {
   if (!_ready) {
     await Firebase.initializeApp();
     await FirebaseAppCheck.instance.activate(
-      providerAndroid: AndroidDebugProvider(debugToken: _debugToken.isEmpty ? null : _debugToken),
+      providerAndroid: kDebugMode
+          ? AndroidDebugProvider(debugToken: _debugToken.isEmpty ? null : _debugToken)
+          : const AndroidPlayIntegrityProvider(),
     );
     _ready = true;
   }

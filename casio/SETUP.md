@@ -3,7 +3,7 @@
 ## 1. Firebase console (project casio-a2116)
 1. Authentication > Sign-in method: enable Anonymous (Flutter user signup/login/recovery) and Email/Password (admin).
 2. Create the Firestore database if it does not exist. Publish `firestore.rules` and `firestore.indexes.json` from this directory.
-3. App Check > Apps > Android app (`com.casio.privatechat`): register the debug token printed by the debug APK. Callable Functions enforce App Check.
+3. App Check > Apps > Android app (`com.casio.privatechat`): register the debug token printed by debug builds. Release builds use Play Integrity; configure the provider in Firebase Console before enforcing App Check for those builds. Callable Functions enforce App Check.
 4. For the website, register a web App Check provider and put its site key in `web/config.js` if Firestore App Check enforcement is enabled.
 5. Add your admin user under Authentication > Users. Grant the Functions service account Service Account Token Creator and enable the IAM Service Account Credentials API if custom-token creation requires it.
 
