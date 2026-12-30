@@ -42,7 +42,8 @@ test('Flutter auth and App Check requirements match callable handlers', () => {
   const terminal = read('../android_app/lib/terminal.dart');
   assert.match(terminal, /signInAnonymously/);
   assert.match(terminal, /signInWithCustomToken/);
-  assert.match(terminal, /AndroidDebugProvider/);
+  assert.match(terminal, /providerAndroid: kDebugMode\s*\?\s*AndroidDebugProvider/);
+  assert.match(terminal, /:\s*const AndroidPlayIntegrityProvider\(\)/);
   assert.match(functionSources[0], /defineSecret\('CASIO_PEPPER'\)/);
   assert.match(functionSources[0], /enforceAppCheck: true/);
   assert.match(functionSources[1], /defineSecret\('CASIO_PEPPER'\)/);
