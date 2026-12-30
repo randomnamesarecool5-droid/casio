@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="theme-color" content="#0b0b0a"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calculator</title>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#0b0b0a;color:#ffab3d;font:15px ui-monospace,monospace}
+main{max-width:420px;margin:auto;padding:12px}[hidden]{display:none!important}
+#lcd{background:#132016;color:#9dff8a;font-size:2.4rem;text-align:right;padding:16px;border:3px inset #444;overflow:hidden}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+button,input{font:inherit;color:inherit;background:#222;border:1px solid #666;padding:12px}
+button{box-shadow:0 3px 0 #000}button:active{translate:0 3px;box-shadow:none}
+input{width:100%;box-sizing:border-box;margin:4px 0}
+#log img{display:block;max-width:100%;image-rendering:pixelated}#chat h3{margin-left:52px}
+#black{position:fixed;top:10px;left:10px;width:44px;height:44px;border-radius:50%;background:#d11}
+#log{height:55vh;overflow:auto;border:1px solid #664;padding:8px;margin:8px 0;overflow-wrap:anywhere}
+#logo{display:block;width:200px;margin:auto}
+body.light{background:#f2ead8;color:#222;color-scheme:light}body.light button,body.light input{background:#fff}
+#door{position:fixed;inset:0;display:flex;z-index:9;pointer-events:none}
+#door i{flex:1;background:#000;animation:open 1.6s ease-in forwards}#door i:first-child{--to:-100%}#door i:last-child{--to:100%}
+@keyframes open{to{transform:translateX(var(--to))}}
+#pad{position:fixed;bottom:0;left:0;right:0;background:#111;padding:4px;z-index:8}#pad div{display:flex;gap:2px;margin-top:2px}#pad button{flex:1;padding:10px 0}
+body:has(#pad:not([hidden])){padding-bottom:300px}
+.row{padding:14px;border-bottom:1px solid #555;cursor:pointer}.msg{width:fit-content;max-width:80%;background:#242424;color:#eee;padding:6px 10px;margin:6px 0;border-radius:10px;font-size:13px}.msg{white-space:pre-wrap}button{cursor:pointer;border-radius:8px}input{border-radius:8px}:focus-visible{outline:2px solid #9dff8a;outline-offset:2px}#keys button:last-child{grid-column:span 2;background:#4a3010}body.light #keys button:last-child{background:#ffd9a3}.msg.mine{margin-left:auto;background:#1f4d36}
+</style>
+<main>
+<section id="calc"><div id="lcd">0</div><div id="keys"></div></section>
+<section id="gate" hidden><img id="logo" src="logo.png" alt="logo"><h3>SECURE TERMINAL</h3>
+<p>Messages are end-to-end encrypted. CASIO can see usernames and activity, and can delete accounts.</p>
+<p>There is no password recovery.</p>
+<input id="user" placeholder="Username" autocapitalize="none" autocomplete="off" spellcheck="false"><input id="pass" type="password" placeholder="Password (8+ characters)">
+<input id="pin" type="password" placeholder="Device PIN (6+ characters)">
+<button id="signup">CREATE ACCOUNT</button> <button id="login">LOG IN</button> <button id="enter">UNLOCK WITH PIN</button></section>
+<section id="saved" hidden><p>Save this recovery code. It is shown once.</p><p id="recovery"></p><button id="ok">I SAVED IT</button></section>
+<section id="lobby" hidden><h3>CHATS</h3><div id="chats"></div>
+<input id="cname" maxlength="30" placeholder="New chat name"><input id="cid" placeholder="Chat ID (you choose it when creating)"><input id="cpass" type="password" placeholder="Chat password"><button id="create">CREATE CHAT</button> <button id="join">ASK TO JOIN</button></section>
+<section id="chat" hidden><button id="black" aria-label="Blackout"></button><h3 id="title"></h3><button id="back">← CHATS</button><div id="notice"></div><div id="info"></div><div id="log"></div>
+<input id="msg" maxlength="2000" placeholder="Message"><button id="send">SEND</button> <input id="photo" type="file" accept="image/*" aria-label="Send image">
+<input id="target" placeholder="Member ID to remove (owner); empty = leave"><button id="leave">LEAVE / REMOVE</button></section>
+<p id="err" role="alert"></p>
+</main>
+<script type="module" src="app.js"></script>
