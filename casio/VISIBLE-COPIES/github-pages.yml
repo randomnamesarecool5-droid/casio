@@ -1,0 +1,21 @@
+name: pages
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test crypto/envelope.test.mjs web/calc.test.mjs functions/policy.test.js functions/auth.test.js functions/admin-policy.test.js web/image.test.mjs
+      - run: mkdir _site && cp web/index.html web/app.js web/free.mjs web/config.js web/logo.png web/keypad.mjs web/calc.mjs web/image.mjs crypto/envelope.mjs _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: d
+        uses: actions/deploy-pages@v4

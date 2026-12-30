@@ -11,12 +11,60 @@ service cloud.firestore {
     }
     match /config/app { allow get: if true; }
     match /config/alert { allow get: if request.auth != null; }
+    function me(u) { return request.auth != null && request.auth.uid == u; }
+    function chat(g) { return get(/databases/$(db)/documents/groups/$(g)).data; }
+    function after(g) { return getAfter(/databases/$(db)/documents/groups/$(g)).data; }
+    function holds(g) { return g in getAfter(/databases/$(db)/documents/users/$(request.auth.uid)).data.groups; }
+    function limit() {
+      return exists(/databases/$(db)/documents/config/app) ?
+        get(/databases/$(db)/documents/config/app).data.get('maxMembers', 17) : 17;
+    }
+    // A chat slot can only be freed once you are no longer a member.
+    function stays(u, i) {
+      return resource == null || resource.data.groups.size() <= i
+        || resource.data.groups[i] in request.resource.data.groups
+        || !existsAfter(/databases/$(db)/documents/groups/$(resource.data.groups[i]))
+        || !(u in after(resource.data.groups[i]).members);
+    }
+    match /accounts/{u} {
+      allow get: if me(u);
+      allow create: if me(u);
+    }
+    match /users/{u} {
+      allow get: if me(u);
+      allow write: if me(u) && request.resource.data.keys().hasOnly(['groups'])
+        && request.resource.data.groups.size() <= 3 && stays(u, 0) && stays(u, 1) && stays(u, 2);
+    }
+    match /chatSecrets/{g} {
+      allow create: if request.auth != null && after(g).owner == request.auth.uid;
+      allow delete: if request.auth != null && chat(g).owner == request.auth.uid;
+    }
     match /groups/{g} {
-      allow read: if member(g);
-      match /members/{uid} { allow read: if member(g); }
+      allow get, list: if request.auth != null && !off() && request.auth.uid in resource.data.members;
+      allow create: if !off() && me(request.resource.data.owner)
+        && request.resource.data.members == [request.auth.uid] && holds(g);
+      allow update: if !off() && request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && ((me(resource.data.owner) && request.resource.data.members.size() <= limit()
+              && request.resource.data.members.hasAll([resource.data.owner]))
+          || (request.auth.uid in resource.data.members
+              && request.resource.data.members == resource.data.members.removeAll([request.auth.uid])));
+      allow delete: if me(resource.data.owner);
+      match /members/{u} {
+        allow read: if member(g);
+        allow write: if request.auth != null && (after(g).owner == request.auth.uid
+          || (me(u) && request.auth.uid in chat(g).members));
+        allow delete: if request.auth != null && (me(u) || chat(g).owner == request.auth.uid);
+      }
+      match /requests/{u} {
+        allow read, delete: if request.auth != null && (me(u) || chat(g).owner == request.auth.uid);
+        allow create, update: if !off() && me(u) && holds(g)
+          && request.resource.data.proof == get(/databases/$(db)/documents/chatSecrets/$(g)).data.proof;
+      }
     }
     match /imageChunks/{id} {
-      allow get: if member(resource.data.groupId) && resource.data.expiresAt > request.time;
+      allow read: if member(resource.data.groupId);
+      allow delete: if member(resource.data.groupId) && resource.data.expiresAt <= request.time;
       allow create: if member(request.resource.data.groupId)
         && request.resource.data.keys().hasOnly(['groupId','senderId','messageId','expiresAt','data'])
         && request.resource.data.senderId == request.auth.uid
@@ -25,7 +73,8 @@ service cloud.firestore {
         && request.resource.data.expiresAt <= request.time + duration.value(24, 'h');
     }
     match /messages/{id} {
-      allow read: if member(resource.data.groupId) && resource.data.expiresAt > request.time;
+      allow read: if member(resource.data.groupId);
+      allow delete: if member(resource.data.groupId) && resource.data.expiresAt <= request.time;
       allow create: if member(request.resource.data.groupId)
         && request.resource.data.keys().hasOnly(['id','groupId','senderId','expiresAt','iv','ct','keys','sig'])
         && request.resource.data.id == id

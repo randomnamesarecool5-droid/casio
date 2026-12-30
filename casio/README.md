@@ -38,3 +38,7 @@ Web only: resized to 480 px, 1-bit dithered PNG, encrypted, then chunked. Not ye
 
 ## Web/Android encryption check
 Passed with Dart 3.14.5 and cryptography 2.9.0: see tools/interop/run.mjs. Android chat UI is not yet compiled.
+
+## Free plan
+The web app uses free.mjs and firestore.rules only. The Android APK still expects Cloud Functions and cannot sign in.
+Create two composite indexes (messages, imageChunks): groupId ascending, expiresAt ascending.

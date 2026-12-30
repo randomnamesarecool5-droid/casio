@@ -2,8 +2,8 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
 import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, setDoc, onSnapshot, query, where, orderBy, Timestamp, Bytes } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js';
 import * as cfg from './config.js';
+import { free } from './free.mjs';
 import { toMono, lockImage, unlockImage, MARK } from './image.mjs';
 import { keypad } from './keypad.mjs';
 import { start, press } from './calc.mjs';
@@ -53,13 +53,13 @@ function services() {
   if (fb) return fb;
   if (cfg.firebase.apiKey === 'SET_ME') throw new Error('Set web/config.js first');
   const app = initializeApp(cfg.firebase);
-  initializeAppCheck(app, { provider: new ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
-  return fb = { auth: getAuth(app), db: getFirestore(app), fn: getFunctions(app) };
+  if (cfg.appCheckSiteKey !== 'SET_ME') initializeAppCheck(app, { provider: new ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+  return fb = { auth: getAuth(app), db: getFirestore(app) };
 }
 const rawKey = async k => b64(await crypto.subtle.exportKey('raw', k));
 const pub = (s, name) => crypto.subtle.importKey('raw', Uint8Array.from(atob(s), c => c.charCodeAt(0)), { name }, true, name === 'Ed25519' ? ['verify'] : []);
 
-const call = async (name, data) => (await httpsCallable(services().fn, name)(data)).data;
+const call = (name, data) => free(services(), name, data);
 const next = () => list();
 const div = (text, cls) => Object.assign(document.createElement('div'), { textContent: text, className: cls ?? '' });
 async function list() {
@@ -88,7 +88,6 @@ function takePin() {
 }
 async function ready() {
   const { auth } = services(); await auth.authStateReady();
-  if (!auth.currentUser) await signInAnonymously(auth);
   return auth;
 }
 async function remember(auth, pin, groupId) {
@@ -101,25 +100,17 @@ $('enter').onclick = guard(async () => {
   me = await load();
   if (!me) throw new Error('No account here. Create one or log in');
   if (await pinHash(pin, me.salt) !== me.pin) { me = null; throw new Error('Wrong PIN'); }
-  if (me.uid !== auth.currentUser.uid) throw new Error('Session ended. Log in with your recovery code');
+  if (me.uid !== auth.currentUser?.uid) throw new Error('Session ended. Log in with your recovery code');
   next();
 });
 const take = id => { const v = $(id).value; $(id).value = ''; return v; };
-$('signup').onclick = guard(async () => {
-  if (await load()) throw new Error('This browser already holds an account');
-  const pin = takePin(), auth = await ready();
-  const { code } = await call('signup', { username: $('user').value, password: take('pass'), answer: take('pet') });
-  await remember(auth, pin, null); reveal(code);
-});
-async function signIn(name, data) {
-  const pin = takePin(), auth = await ready(), r = await call(name, data);
-  await signInWithCustomToken(auth, r.token);
-  await remember(auth, pin, null); await call('rekey', await keys());
-  r.code ? reveal(r.code) : next();
+async function enter(name) {
+  const pin = takePin(), auth = await ready(), password = $('pass').value; $('pass').value = '';
+  await call(name, { username: $('user').value, password });
+  await remember(auth, pin, null); await call('rekey', await keys()); next();
 }
-$('login').onclick = guard(() => signIn('login', { username: $('user').value, password: take('pass') }));
-$('restore').onclick = guard(() => signIn('recoverAccount', { username: $('user').value, password: take('pass'), answer: take('pet'), code: take('rc').trim() }));
-$('regen').onclick = guard(async () => { const { code } = await call('regenerate'); halt(); reveal(code); });
+$('signup').onclick = guard(() => enter('signup'));
+$('login').onclick = guard(() => enter('login'));
 $('leave').onclick = guard(async () => {
   await call('removeMember', { chatId: me.groupId, target: $('target').value.trim() });
   if (!$('target').value.trim()) { session++; stop?.(); clearInterval(timer); dropImages(); delete me.groupId; await list(); }
