@@ -31,7 +31,9 @@ Future<void> connect() async {
 }
 
 Future<Map<String, dynamic>> _call(String name, [Map<String, dynamic>? data]) async =>
-    Map<String, dynamic>.from((await FirebaseFunctions.instance.httpsCallable(name).call(data)).data as Map);
+    Map<String, dynamic>.from(
+      (await FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(name).call(data)).data as Map,
+    );
 
 Future<String> _pinHash(String pin, List<int> salt) async {
   final key = await Pbkdf2(

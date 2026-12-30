@@ -28,7 +28,7 @@ class _ChatsState extends State<Chats> {
   Future<void> act(String? fn, [Map<String, dynamic> data = const {}]) async {
     var result = '';
     try {
-      final f = FirebaseFunctions.instance;
+      final f = FirebaseFunctions.instanceFor(region: 'us-central1');
       if (fn != null) {
         final box = await X25519().newKeyPairFromSeed(base64Decode(widget.me['box']));
         final sig = await Ed25519().newKeyPairFromSeed(base64Decode(widget.me['sig']));

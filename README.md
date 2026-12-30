@@ -29,7 +29,7 @@ and convert it to milliseconds before `open`; seal with whole milliseconds.
 ## Run
 From `casio/`:
 
-    node --test crypto/envelope.test.mjs web/calc.test.mjs web/image.test.mjs functions/policy.test.js functions/auth.test.js functions/admin-policy.test.js
+    node --test crypto/envelope.test.mjs web/calc.test.mjs web/image.test.mjs functions/policy.test.js functions/auth.test.js functions/admin-policy.test.js functions/group-proof.test.js functions/integration-contract.test.js functions/firestore-rules.test.js
     cd functions && npm install
 
 The Android Flutter project is `casio/android_app/`; its workflow generates the Android platform and resolves all app dependencies before analysis and build.

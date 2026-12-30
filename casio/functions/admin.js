@@ -10,7 +10,7 @@ const email = defineString('ADMIN_EMAIL'), deleteCode = defineSecret('ADMIN_DELE
 const db = () => getFirestore();
 const post = text => db().doc('config/alert').set({ text, expiresAt: Timestamp.fromMillis(Date.now() + 86400000) });
 const fail = (c, m) => { throw new HttpsError(c, m); };
-const gate = (fn, extra) => onCall({ enforceAppCheck: true, ...extra }, async req => {
+const gate = (fn, extra) => onCall({ region: 'us-central1', enforceAppCheck: true, ...extra }, async req => {
   if (!isAdmin(req.auth, email.value())) fail('permission-denied', 'Not allowed');
   return fn(req.data ?? {}, req.auth);
 });

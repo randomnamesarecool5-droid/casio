@@ -17,7 +17,17 @@ export async function free({ auth, db }, name, data = {}) {
   const group = id => doc(db, 'groups', id), member = (id, who) => doc(db, 'groups', id, 'members', who);
   const me = async () => ({ username: (await getDoc(doc(db, 'accounts', uid))).data().username, box: data.box, sig: data.sig });
   const mine = async () => (await getDocs(query(collection(db, 'groups'), where('members', 'array-contains', uid)))).docs;
-  const slots = async () => (await getDoc(userDoc)).data()?.groups ?? [];
+  const slots = async () => {
+    const saved = (await getDoc(userDoc)).data()?.groups ?? [], mineNow = (await mine()).docs.map(d => d.id);
+    const active = new Set(mineNow), groups = [];
+    for (const id of saved) {
+      if (active.has(id) || (await getDoc(doc(db, 'groups', id, 'requests', uid))).exists()) groups.push(id);
+    }
+    for (const id of mineNow) if (!groups.includes(id)) groups.push(id);
+    if (groups.length !== saved.length || groups.some((id, i) => id !== saved[i]))
+      await setDoc(userDoc, { groups });
+    return groups;
+  };
   const reserve = async (batch, id) => {
     const held = await slots();
     if (!held.includes(id) && held.length >= 3) throw new Error('Chat limit reached');
@@ -45,7 +55,16 @@ export async function free({ auth, db }, name, data = {}) {
     }
     batch.delete(request); await batch.commit();
   } else if (name === 'removeMember') {
-    const id = data.chatId, target = data.target || uid, g = (await getDoc(group(id))).data(), batch = writeBatch(db);
+    const id = data.chatId, target = data.target || uid, g = (await getDoc(group(id))).data();
+    if (target === g.owner) {
+      const requests = (await getDocs(collection(db, 'groups', id, 'requests'))).docs;
+      for (let i = 0; i < requests.length; i += 450) {
+        const batch = writeBatch(db);
+        requests.slice(i, i + 450).forEach(r => batch.delete(r.ref));
+        await batch.commit();
+      }
+    }
+    const batch = writeBatch(db);
     if (target === g.owner) {
       g.members.forEach(m => batch.delete(member(id, m)));
       batch.delete(group(id)); batch.delete(doc(db, 'chatSecrets', id));
@@ -56,6 +75,7 @@ export async function free({ auth, db }, name, data = {}) {
     const value = await me();
     for (const g of await mine()) await setDoc(member(g.id, uid), value);
   } else if (name === 'myChats') {
+    await slots();
     const chats = [];
     for (const g of await mine()) {
       const owner = g.data().owner === uid;

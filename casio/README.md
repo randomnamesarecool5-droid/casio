@@ -9,6 +9,10 @@ and full SECURITY/ARCHITECTURE documentation.
 ## Web setup
 Needs a browser with X25519 and Ed25519. The web app has not been run in a browser or against Firebase.
 
+The web client uses Firebase Email/Password and direct Firestore access; Android uses callable Functions with
+anonymous-auth bootstrap and custom-token login. Their login credentials are not interchangeable, but group,
+message, and image data use the shared Firestore schema and encryption format.
+
 ## Repository layout
 The repository root contains GitHub Actions workflows. The web app, Android app, Firebase configuration,
 Firestore rules, and functions are in this directory.
@@ -26,15 +30,16 @@ and convert it to milliseconds before `open`; seal with whole milliseconds.
 - Query messages with `expiresAt > now + 1 minute`, or rules may reject it.
 
 ## Run
-    node --test crypto/envelope.test.mjs web/calc.test.mjs web/image.test.mjs functions/policy.test.js functions/auth.test.js functions/admin-policy.test.js
+    node --test crypto/envelope.test.mjs web/calc.test.mjs web/image.test.mjs functions/policy.test.js functions/auth.test.js functions/admin-policy.test.js functions/group-proof.test.js functions/integration-contract.test.js functions/firestore-rules.test.js
     npm install --prefix functions
 
 The Android workflow generates the native project and resolves its Flutter dependencies before analyzing and building.
 ## Login
 Username + 9-digit code; 5 failures lock the account for 15 minutes (someone who knows a username can trigger this).
-Cloud Functions deployment is not part of this change and may require a paid Firebase plan.
+The Android callable backend requires deploying `functions/` and setting the required Firebase Functions secrets.
+Deployment may require a paid Firebase plan.
 Logging in creates new keys, so earlier messages become unreadable.
-Live Firebase behavior and browser behavior have not been validated.
+Live signup, login, recovery, and browser behavior must be validated against the configured Firebase project.
 
 ## Images
 Images are resized, converted to 1-bit dithered PNG, encrypted, then chunked by the web and Android clients.
@@ -43,5 +48,5 @@ Images are resized, converted to 1-bit dithered PNG, encrypted, then chunked by 
 Passed with Dart 3.14.5 and cryptography 2.9.0: see tools/interop/run.mjs. Android chat UI is not yet compiled.
 
 ## Free plan
-The web app uses free.mjs and firestore.rules only. The Android app still expects Cloud Functions.
+The web app uses `free.mjs` and Firestore rules directly. The Android app uses callable Cloud Functions.
 Composite indexes and TTL overrides for messages and image chunks are declared in `firestore.indexes.json`.
