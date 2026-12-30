@@ -1,16 +1,17 @@
 # CASIO (incomplete)
 Messages are end-to-end encrypted: only group members get a key. Whoever controls the Firebase project could still substitute public keys.
 
-Included: web app (calculator, access code, anonymous sign-in, PIN lock, create/join, encrypted text chat,
-blackout), recovery codes, leave/remove member, Pages workflow, envelope encryption, Firestore rules, functions.
-Missing: Android user/admin apps and their workflow, logout, admin 3-factor login and dashboard,
-Android images, account deletion/admin revocation, rate limiting, full SECURITY/ARCHITECTURE docs.
+Included: web and Android app source, workflow-generated Android platform scaffold, Android and Pages workflows,
+envelope encryption, Firestore rules, and Firebase functions.
+Missing or incomplete: logout, parts of the admin dashboard, account deletion/admin revocation, rate limiting,
+and full SECURITY/ARCHITECTURE documentation.
 
 ## Web setup
 Needs a browser with X25519 and Ed25519. The web app has not been run in a browser or against Firebase.
 
-## Push
-    git init -b main && git add . && git commit -m "CASIO" && git remote add origin <repo-url> && git push -u origin main
+## Repository layout
+The repository root contains GitHub Actions workflows. The web app, Android app, Firebase configuration,
+Firestore rules, and functions are in this directory.
 
 ## Protocol
 Per message: random AES-256-GCM key; wrapped per recipient with ephemeral X25519 + HKDF-SHA256;
@@ -25,20 +26,22 @@ and convert it to milliseconds before `open`; seal with whole milliseconds.
 - Query messages with `expiresAt > now + 1 minute`, or rules may reject it.
 
 ## Run
-    node --test crypto/envelope.test.mjs
-    (cd functions && npm install) && firebase deploy
+    node --test crypto/envelope.test.mjs web/calc.test.mjs web/image.test.mjs functions/policy.test.js functions/auth.test.js functions/admin-policy.test.js
+    npm install --prefix functions
+
+The Android workflow generates the native project and resolves its Flutter dependencies before analyzing and building.
 ## Login
 Username + 9-digit code; 5 failures lock the account for 15 minutes (someone who knows a username can trigger this).
-Before deploying: `firebase functions:secrets:set CASIO_PEPPER` (a long random value). Grant the functions service account
-Service Account Token Creator. Logging in creates new keys, so earlier messages become unreadable.
-Never run against Firebase or in a browser yet.
+Cloud Functions deployment is not part of this change and may require a paid Firebase plan.
+Logging in creates new keys, so earlier messages become unreadable.
+Live Firebase behavior and browser behavior have not been validated.
 
 ## Images
-Web only: resized to 480 px, 1-bit dithered PNG, encrypted, then chunked. Not yet tried in a browser.
+Images are resized, converted to 1-bit dithered PNG, encrypted, then chunked by the web and Android clients.
 
 ## Web/Android encryption check
 Passed with Dart 3.14.5 and cryptography 2.9.0: see tools/interop/run.mjs. Android chat UI is not yet compiled.
 
 ## Free plan
-The web app uses free.mjs and firestore.rules only. The Android APK still expects Cloud Functions and cannot sign in.
-Create two composite indexes (messages, imageChunks): groupId ascending, expiresAt ascending.
+The web app uses free.mjs and firestore.rules only. The Android app still expects Cloud Functions.
+Composite indexes and TTL overrides for messages and image chunks are declared in `firestore.indexes.json`.

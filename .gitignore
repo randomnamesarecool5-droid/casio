@@ -1,0 +1,13 @@
+node_modules/
+admin-private*
+*.jks
+*.keystore
+service-account*.json
+_site/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/build/
+casio/android_app/android/local.properties
+casio/android_app/android/key.properties
+casio/android_app/android/.gradle/
