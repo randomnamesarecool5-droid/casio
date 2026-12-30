@@ -1,15 +1,24 @@
 # CASIO setup
 
 ## 1. Firebase console (project casio-a2116)
-1. Do not upgrade the Firebase plan as part of this setup.
-2. Authentication > Sign-in method: enable Anonymous and Email/Password. Users > Add user: your admin email, any temporary password.
-3. Firestore Database > Create database (production mode).
-4. App Check > Apps > web app: register reCAPTCHA v3 (create the key in the reCAPTCHA admin console, domain `YOURNAME.github.io`). Paste the SITE key into `web/config.js`.
-5. App Check > Android app (com.casio.privatechat) > Manage debug tokens: register the debug token printed when running a debug build.
-6. Google Cloud console > IAM: give `866517786578-compute@developer.gserviceaccount.com` the role Service Account Token Creator. If missing, do this after step 2 below. Also enable the "IAM Service Account Credentials API".
+1. Authentication > Sign-in method: enable Anonymous (Flutter user signup/login/recovery) and Email/Password (admin).
+2. Create the Firestore database if it does not exist. Publish `firestore.rules` and `firestore.indexes.json` from this directory.
+3. App Check > Apps > Android app (`com.casio.privatechat`): register the debug token printed by debug builds. Release builds use Play Integrity; configure the provider in Firebase Console before enforcing App Check for those builds. Callable Functions enforce App Check.
+4. For the website, register a web App Check provider and put its site key in `web/config.js` if Firestore App Check enforcement is enabled.
+5. Add your admin user under Authentication > Users. Grant the Functions service account Service Account Token Creator and enable the IAM Service Account Credentials API if custom-token creation requires it.
 
-## 2. Backend deployment
-Cloud Functions are not deployed by these workflows. Deploying them may require a paid Firebase plan; it is not part of this setup.
+## 2. Deploy Cloud Functions
+The Android app calls Functions in `us-central1`. Deploying Functions and the scheduled cleanup can require a Firebase plan with billing enabled and may incur costs. They are not deployed automatically by GitHub Actions.
+
+From this directory, install Functions dependencies and set secrets without adding them to the repository:
+
+    npm ci --prefix functions
+    firebase functions:secrets:set CASIO_PEPPER
+    firebase functions:secrets:set ADMIN_DELETE_CODE
+    firebase functions:secrets:set ADMIN_MAIL_PASSWORD
+    firebase deploy --only functions
+
+During deployment, provide `ADMIN_EMAIL` when prompted. `CASIO_PEPPER` is required for signup, login, recovery, and group operations; `ADMIN_MAIL_PASSWORD` is used to email admin codes; `ADMIN_DELETE_CODE` protects account deletion. Keep all values private.
 
 ## 3. GitHub
 1. Push the repository to GitHub. The workflows are checked in under `.github/workflows/`.

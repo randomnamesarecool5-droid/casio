@@ -30,7 +30,7 @@ export const cleanup = onSchedule('every 5 minutes', async () => {
   }
 });
 
-const opts = { enforceAppCheck: true };
+const opts = { region: 'us-central1', enforceAppCheck: true };
 const uidOf = req => req.auth?.uid ?? fail('unauthenticated', 'Sign in first');
 const pepper = defineSecret('CASIO_PEPPER'), authOpts = { ...opts, secrets: [pepper] };
 const slow = (value, salt) => scryptSync(value + pepper.value(), salt, 32).toString('hex');

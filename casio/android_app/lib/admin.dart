@@ -33,7 +33,7 @@ class _AdminState extends State<Admin> {
   }
 
   Future<dynamic> call(String name, [Map<String, dynamic>? data]) async =>
-      (await FirebaseFunctions.instance.httpsCallable(name).call(data)).data;
+      (await FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(name).call(data)).data;
 
   Future<void> load() async {
     users = (await call('adminList'))['users'] as List;

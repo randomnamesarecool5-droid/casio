@@ -32,6 +32,8 @@ jobs:
           node --test crypto/envelope.test.mjs web/calc.test.mjs
           web/image.test.mjs functions/policy.test.js
           functions/auth.test.js functions/admin-policy.test.js
+          functions/group-proof.test.js functions/integration-contract.test.js
+          functions/firestore-rules.test.js
 
       - name: Prepare Pages site
         run: |

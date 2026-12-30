@@ -108,7 +108,9 @@ class _ChatState extends State<Chat> {
   Future<void> leave() async {
     final target = member.text.trim();
     try {
-      await FirebaseFunctions.instance.httpsCallable('removeMember').call({'chatId': me['groupId'], 'target': target});
+      await FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable('removeMember')
+          .call({'chatId': me['groupId'], 'target': target});
       member.clear();
       if (target.isNotEmpty && target != me['uid']) return show('Member removed');
       if (mounted) Navigator.pop(context);
@@ -119,7 +121,7 @@ class _ChatState extends State<Chat> {
 
   Future<void> newRecoveryCode() async {
     try {
-      final r = await FirebaseFunctions.instance.httpsCallable('regenerate').call();
+      final r = await FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable('regenerate').call();
       if (!mounted) return;
       await showDialog(
         context: context,
